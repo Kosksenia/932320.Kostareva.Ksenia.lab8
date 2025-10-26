@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend TaskN99 - Лабораторная работа №8</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Frontend TaskN99</h1>
+            <div class="file-info">
+                <span>File | file:///C:/wwwroot/index.html</span>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="elements-container">
+                <table class="elements-table" id="elementsTable">
+                    <thead>
+                        <tr>
+                            <th>Название</th>
+                            <th>Значение</th>
+                            <th colspan="3">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Элементы будут добавляться через JavaScript -->
+                    </tbody>
+                </table>
+
+                <div class="controls">
+                    <div class="add-section">
+                        <h3>Добавить элемент</h3>
+                        <div class="input-group">
+                            <input type="text" id="elementName" placeholder="Название элемента" maxlength="20">
+                            <input type="text" id="elementValue" placeholder="Значение" maxlength="10">
+                            <button id="addButton" class="btn add-btn">+ Добавить</button>
+                        </div>
+                    </div>
+
+                    <div class="save-section">
+                        <button id="saveButton" class="btn save-btn">Сохранить</button>
+                        <button id="clearButton" class="btn clear-btn">Очистить всё</button>
+                    </div>
+                </div>
+
+                <div class="output-section" id="outputSection" style="display: none;">
+                    <h3>Сохраненные данные:</h3>
+                    <pre id="jsonOutput"></pre>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
