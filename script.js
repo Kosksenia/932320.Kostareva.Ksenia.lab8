@@ -9,6 +9,7 @@ class ElementsManager {
         this.elementValueInput = document.getElementById('elementValue');
         this.outputSection = document.getElementById('outputSection');
         this.jsonOutput = document.getElementById('jsonOutput');
+        this.draggedItem = null;
 
         this.init();
     }
@@ -29,6 +30,9 @@ class ElementsManager {
         this.elementValueInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') this.addElement();
         });
+
+        // Инициализация drag and drop
+        this.initDragAndDrop();
 
         // Обновление таблицы
         this.updateTable();
@@ -103,6 +107,9 @@ class ElementsManager {
 
         this.elements.forEach((element, index) => {
             const row = document.createElement('tr');
+            row.draggable = true;
+            row.dataset.id = element.id;
+            row.dataset.index = index;
             
             row.innerHTML = `
                 <td>${this.escapeHtml(element.name)}</td>
@@ -118,8 +125,72 @@ class ElementsManager {
                 </td>
             `;
 
+            // Drag and drop события
+            row.addEventListener('dragstart', (e) => this.handleDragStart(e, index));
+            row.addEventListener('dragover', (e) => this.handleDragOver(e));
+            row.addEventListener('drop', (e) => this.handleDrop(e, index));
+            row.addEventListener('dragenter', (e) => this.handleDragEnter(e));
+            row.addEventListener('dragleave', (e) => this.handleDragLeave(e));
+
             this.tableBody.appendChild(row);
         });
+    }
+
+    initDragAndDrop() {
+        this.tableBody.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+
+        this.tableBody.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (this.draggedItem !== null) {
+                this.draggedItem.classList.remove('dragging');
+            }
+        });
+    }
+
+    handleDragStart(e, index) {
+        this.draggedItem = e.target.closest('tr');
+        this.draggedItem.classList.add('dragging');
+        e.dataTransfer.setData('text/plain', index);
+    }
+
+    handleDragOver(e) {
+        e.preventDefault();
+    }
+
+    handleDrop(e, targetIndex) {
+        e.preventDefault();
+        const draggedIndex = parseInt(e.dataTransfer.getData('text/plain'));
+        
+        if (draggedIndex !== targetIndex) {
+            // Перемещаем элемент
+            const [draggedElement] = this.elements.splice(draggedIndex, 1);
+            this.elements.splice(targetIndex, 0, draggedElement);
+            
+            this.updateTable();
+            this.saveToLocalStorage();
+        }
+        
+        if (this.draggedItem) {
+            this.draggedItem.classList.remove('dragging');
+            this.draggedItem = null;
+        }
+    }
+
+    handleDragEnter(e) {
+        e.preventDefault();
+        const targetRow = e.target.closest('tr');
+        if (targetRow && targetRow !== this.draggedItem) {
+            targetRow.classList.add('drop-zone');
+        }
+    }
+
+    handleDragLeave(e) {
+        const targetRow = e.target.closest('tr');
+        if (targetRow) {
+            targetRow.classList.remove('drop-zone');
+        }
     }
 
     saveElements() {
@@ -128,12 +199,18 @@ class ElementsManager {
             return;
         }
 
-        const dataObject = {};
-        this.elements.forEach(el => {
-            dataObject[el.name] = el.value;
+        // Создаем JSON с сохранением ТОЧНОГО порядка элементов
+        let jsonString = '{\n';
+        this.elements.forEach((el, index) => {
+            jsonString += `    "${el.name}": "${el.value}"`;
+            if (index < this.elements.length - 1) {
+                jsonString += ',\n';
+            } else {
+                jsonString += '\n';
+            }
         });
+        jsonString += '}';
 
-        const jsonString = JSON.stringify(dataObject, null, 2);
         this.jsonOutput.textContent = jsonString;
         this.outputSection.style.display = 'block';
 
@@ -186,7 +263,6 @@ class ElementsManager {
     }
 
     showNotification(message) {
-        // Создаем уведомление
         const notification = document.createElement('div');
         notification.style.cssText = `
             position: fixed;
@@ -204,7 +280,6 @@ class ElementsManager {
 
         document.body.appendChild(notification);
 
-        // Удаляем уведомление через 3 секунды
         setTimeout(() => {
             notification.style.animation = 'slideOutRight 0.3s ease';
             setTimeout(() => {
@@ -215,33 +290,6 @@ class ElementsManager {
         }, 3000);
     }
 }
-
-// Добавляем CSS анимации для уведомлений
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes slideInRight {
-        from {
-            transform: translateX(100%);
-            opacity: 0;
-        }
-        to {
-            transform: translateX(0);
-            opacity: 1;
-        }
-    }
-    
-    @keyframes slideOutRight {
-        from {
-            transform: translateX(0);
-            opacity: 1;
-        }
-        to {
-            transform: translateX(100%);
-            opacity: 0;
-        }
-    }
-`;
-document.head.appendChild(style);
 
 // Инициализация при загрузке страницы
 let elementsManager;
